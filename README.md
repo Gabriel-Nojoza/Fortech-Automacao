@@ -1,78 +1,61 @@
 # Agenda TikTok: painel de agendamento de vídeos de produtos
 
-O cliente entra no painel, cadastra o produto, sobe o vídeo, gera a legenda com IA e escolhe o horário. O n8n pega o vídeo e agenda no **Postiz** (hospedado na sua VPS), e o Postiz publica no TikTok na hora certa.
+A loja entra no painel, **conecta a própria conta TikTok** (login oficial do TikTok), cadastra o produto, sobe o vídeo, gera a legenda com IA, escolhe as opções de publicação e o horário. Na hora marcada, o próprio painel publica pela **API oficial do TikTok (Content Posting API, Direct Post)**.
 
 ```
-Painel (Next.js) ──► Supabase (tabela + bucket "videos")
-                           │  a cada 5 min
-                           ▼
-                        n8n ──► Postiz (/upload + /posts) ──► TikTok
+Navegador ──► Painel (Next.js) ──► Supabase (agendamentos + bucket "videos" + contas_tiktok)
+                    ▲
+                    │ a cada 1 min (crontab ou npm run agendador)
+            /api/cron/publicar ──► baixa o vídeo do Supabase ──► TikTok (init + upload + status)
 ```
 
-**Status no painel:** Na fila → Enviando → Agendado → Publicado (ou Erro, com botão "Tentar de novo").
-O n8n só envia ao Postiz quando faltam **30 min** para o horário (dá para mudar em `minutos_antecedencia`). Até esse momento, o cliente ainda pode excluir o vídeo.
+**Status no painel:** Na fila → Enviando → Publicando → Publicado (ou Erro, com botão "Tentar de novo").
+
+> O fluxo antigo (n8n + Postiz) ficou obsoleto. Veja `n8n/LEIA-ME.md`.
 
 ---
 
 ## ⚠️ Antes de vender: auditoria do TikTok
 
-O Postiz self-hosted publica usando **o seu app** de desenvolvedor do TikTok. Enquanto esse app não passar na auditoria do TikTok:
-- os posts saem **privados (só eu)**, mesmo escolhendo público;
-- a conta do TikTok precisa estar privada, e no máximo 5 contas podem postar por dia.
+Enquanto o seu app de desenvolvedor do TikTok **não for auditado**:
+- todo post sai **privado ("Só eu")**, e a conta do TikTok precisa estar privada;
+- no máximo **5 contas** podem postar por dia pelo app.
 
-Você tem duas saídas até a aprovação sair:
-1. **`posting_method = UPLOAD`** no n8n: o vídeo cai na caixa de entrada do app do TikTok do cliente e ele toca em "Publicar" (precisa ser em até 24 h). Legenda e configurações extras se perdem; só o título vai junto.
-2. Pedir a auditoria já com o painel funcionando. O TikTok pede site público, termos de uso, política de privacidade e um vídeo de demonstração do fluxo de postagem.
+Para pedir a auditoria, o TikTok exige um site público, os termos de uso, a política de privacidade e um vídeo de demonstração do fluxo (conectar a conta → escolher as opções → agendar → vídeo publicado).
+Regras completas: `REGRAS-TIKTOK.md` na pasta de notas do projeto.
+
+A tela de postagem já segue as regras do TikTok:
+- mostra o apelido da conta;
+- a privacidade não vem pré-marcada e só oferece as opções atuais da conta;
+- comentários, dueto e costura começam desmarcados;
+- tem a divulgação comercial ("Sua marca" / "Conteúdo de marca");
+- mostra a frase de Confirmação de Uso de Música, a prévia do vídeo, a legenda editável e o aviso de processamento.
 
 ---
 
 ## 1. Supabase
 
-1. Crie um projeto e rode no SQL Editor, nesta ordem:
-   - `supabase/schema.sql`: tabela, regras de acesso (RLS) e o bucket privado `videos`;
-   - `supabase/002_varios_por_dia.sql`: horários fixos da loja (tabela `preferencias`) e o limite de 15 vídeos por dia.
+1. Rode no SQL Editor, nesta ordem:
+   - `supabase/schema.sql`: tabela, RLS e o bucket privado `videos`;
+   - `supabase/002_varios_por_dia.sql`: horários fixos e o limite de 15 vídeos por dia;
+   - `supabase/003_tiktok_direto.sql`: tabela `contas_tiktok` (tokens, só o servidor acessa), as colunas de publicação e os status novos.
 2. **Authentication → Providers → Email:** desligue "Allow new users to sign up".
-3. **Authentication → Users → Add user:** crie o login do cliente (e-mail + senha).
-4. O limite de upload no plano Free é 50 MB por arquivo. Para aceitar vídeos maiores, aumente em Storage → Settings e mude `MAX_MB` em `src/app/novo/page.tsx`.
+3. **Authentication → Users → Add user:** crie o login do cliente.
+4. **Project Settings → API:** copie a `service_role` para `SUPABASE_SERVICE_ROLE_KEY` (só no servidor!).
+5. O plano Free aceita até 50 MB por arquivo (`MAX_MB` em `src/lib/agenda-dados.ts`).
 
-## 2. Postiz na VPS
+## 2. App no TikTok for Developers
 
-1. Suba o Postiz com Docker (docs.postiz.com, seção de instalação) num subdomínio HTTPS, ex.: `postiz.seudominio.com.br`.
-2. Crie o app em developers.tiktok.com:
-   - produtos **Login Kit** + **Content Posting API** (ligue **Direct Post**);
-   - escopos: `user.info.basic`, `user.info.profile`, `video.create`, `video.publish`, `video.upload`;
-   - redirect: `https://postiz.seudominio.com.br/integrations/social/tiktok`;
-   - verifique o domínio do Postiz (o TikTok baixa o vídeo de lá).
-3. No `.env` do Postiz: `TIKTOK_CLIENT_ID` e `TIKTOK_CLIENT_SECRET`. Depois reinicie.
-4. No Postiz: **Add Channel → TikTok** e faça login com a conta do cliente.
-5. **Settings → Public API:** copie a API key.
-6. Pegue o ID do canal TikTok:
-   ```bash
-   curl -H "Authorization: SUA_API_KEY" https://postiz.seudominio.com.br/api/public/v1/integrations
-   ```
-   > No Docker padrão (um domínio só), a API pública fica em `/api/public/v1`. Se você separou o backend em outro domínio, use `https://BACKEND/public/v1`. Se o curl acima responder 404, é esse o caso.
+1. Em developers.tiktok.com, crie um app (tipo Web).
+2. Adicione os produtos **Login Kit** e **Content Posting API**, e ligue o **Direct Post**.
+3. Escopos: `user.info.basic` e `video.publish`.
+4. **Redirect URI** (Login Kit): `https://SEU-DOMINIO/api/tiktok/callback`. Precisa ser https, igual ao `TIKTOK_REDIRECT_URI` e sem `?`.
+   - Para testar no PC, dá para usar o endereço do túnel do VS Code (`https://xxxx-3010.brs.devtunnels.ms/api/tiktok/callback`).
+5. Copie a Client key e o Client secret para o `.env.local`.
 
-## 3. n8n
+Não é preciso verificar domínio: o painel envia o arquivo direto (FILE_UPLOAD), sem o TikTok baixar de uma URL.
 
-1. Importe `n8n/workflow-tiktok-postiz.json`.
-2. Abra o nó **Configuração** e preencha:
-
-| Campo | Valor |
-|---|---|
-| `supabase_url` | URL do projeto |
-| `supabase_service_key` | service_role key (Settings → API). **Nunca coloque no painel.** |
-| `postiz_api_url` | ex.: `https://postiz.seudominio.com.br/api/public/v1` |
-| `postiz_api_key` | API key do Postiz |
-| `tiktok_integration_id` | ID do passo 2.6 |
-| `posting_method` | `DIRECT_POST` (app auditado) ou `UPLOAD` (rascunho no app) |
-| `privacy_level` | `PUBLIC_TO_EVERYONE` |
-| `minutos_antecedencia` | `30` |
-
-3. Ative o workflow.
-
-No nó "Agendar no Postiz", o post sai marcado como **conteúdo da própria marca** (`brand_organic_toggle: true`), que é o que o TikTok exige quando uma loja divulga os próprios produtos. Se for publi paga para terceiros, troque para `brand_content_toggle: true`.
-
-## 4. Painel (Next.js)
+## 3. Painel (Next.js)
 
 ```bash
 cp .env.example .env.local   # preencha
@@ -81,32 +64,58 @@ npm run build
 pm2 start npm --name painel-tiktok -- start   # porta 3010
 ```
 
-No nginx, faça o proxy de `agenda.dominiodocliente.com.br` para `127.0.0.1:3010` e gere o certificado com o certbot.
-
-Variáveis:
+Variáveis (veja `.env.example`):
 - `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_ANON_KEY`
-- `GEMINI_API_KEY` / `GEMINI_MODEL` (padrão `gemini-3.5-flash-lite`, que tem plano grátis no Google AI Studio)
-- `NEXT_PUBLIC_NOME_LOJA`: nome que aparece no painel
+- `SUPABASE_SERVICE_ROLE_KEY` (secreta)
+- `GEMINI_API_KEY` / `GEMINI_MODEL`
+- `TIKTOK_CLIENT_KEY` / `TIKTOK_CLIENT_SECRET` / `TIKTOK_REDIRECT_URI`
+- `CRON_SECRET`: senha do robô de publicação
+- `APP_URL` (opcional): endereço público, usado nos redirecionamentos
+- `NEXT_PUBLIC_NOME_LOJA`
+
+nginx: faça o proxy de `agenda.dominiodocliente.com.br` para `127.0.0.1:3010` com `proxy_set_header Host $host;` e `proxy_set_header X-Forwarded-Proto $scheme;`, e gere o certificado com o certbot.
+
+## 4. Robô de publicação (obrigatório)
+
+Algo precisa chamar `/api/cron/publicar` **a cada minuto**:
+
+- **VPS (produção):** `crontab -e` e adicione:
+  ```
+  * * * * * curl -s -X POST -H "Authorization: Bearer SEU_CRON_SECRET" http://127.0.0.1:3010/api/cron/publicar > /dev/null
+  ```
+- **No PC (teste):** com o painel rodando, abra outro terminal e rode `npm run agendador`.
+
+O que o robô faz em cada rodada:
+1. Confere no TikTok os vídeos "Publicando" e marca como Publicado (com o link) ou Erro.
+2. Pega até 5 vídeos da fila cuja hora chegou e, para cada um:
+   - renova o token se precisar;
+   - confere se a privacidade escolhida ainda vale;
+   - baixa o vídeo do Supabase e envia ao TikTok.
+3. Erros temporários (limite, instabilidade) voltam para a fila, com até 3 tentativas.
+4. Envios que travaram viram Erro, sem reenvio automático, para não postar em dobro.
 
 ---
 
 ## Estrutura
 
 ```
-supabase/schema.sql               tabela agendamentos + RLS + bucket
-n8n/workflow-tiktok-postiz.json   fila → Postiz
-src/app/login                     login do cliente
-src/app/page.tsx                  lista (Próximos / Já publicados)
-src/app/novo                      novo vídeo + legenda IA + horário (aceita ?de=<id> para duplicar)
-src/app/lote                      vários vídeos de uma vez (até 10), horários automáticos
-src/app/horarios                  horários fixos de postagem da loja
-src/components/SeletorHorario.tsx calendário + horários, contagem por dia, limite de 15
-src/lib/horarios.ts               regras de horário (próximo livre, limite diário)
-src/lib/agenda-dados.ts           leituras/gravações no Supabase e chamada da IA
-src/app/api/legenda               gera título, legenda e hashtags (Gemini)
-src/app/actions.ts                excluir / tentar de novo / sair
+supabase/schema.sql, 002, 003       banco (rode na ordem)
+src/app/login                       login do cliente
+src/app/page.tsx                    lista (Próximos / Já publicados)
+src/app/novo                        novo vídeo + legenda IA + opções TikTok + horário (?de=<id> duplica)
+src/app/lote                        vários vídeos de uma vez (até 10)
+src/app/horarios                    horários fixos da loja
+src/app/conta                       conectar / trocar / desconectar a conta TikTok
+src/app/api/tiktok/*                conectar (OAuth), callback, desconectar, criador (dados da conta)
+src/app/api/cron/publicar           robô de publicação
+src/app/api/legenda                 legenda + hashtags (Gemini)
+src/components/PublicacaoTikTok.tsx opções de publicação exigidas pelo TikTok
+src/lib/tiktok.ts                   cliente da API do TikTok (só servidor)
+src/lib/tiktok-contas.ts            tokens no banco + renovação automática
+src/lib/supabase/admin.ts           cliente service_role (só servidor)
+scripts/agendador.mjs               chama o robô a cada minuto (teste local)
 ```
 
 ## Para vários clientes
 
-O ideal é **um Supabase + um deploy do painel por cliente**, com um canal no mesmo Postiz e uma cópia do workflow por cliente (muda só o nó Configuração). Assim cada cliente fica isolado e a cobrança é simples.
+Hoje é **um Supabase + um deploy do painel por cliente**. Todos usam o **mesmo app do TikTok**: cada loja conecta a própria conta. Depois da auditoria, o mesmo app atende todas as lojas.

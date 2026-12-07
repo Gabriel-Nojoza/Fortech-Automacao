@@ -11,13 +11,16 @@ type Agendamento = {
   preco: string | null;
   legenda: string;
   publicar_em: string;
-  status: "pendente" | "enviando" | "agendado" | "erro";
+  status: "pendente" | "enviando" | "processando" | "agendado" | "publicado" | "erro";
   erro: string | null;
+  tiktok_conta: string | null;
+  tiktok_post_id: string | null;
 };
 
 const ROTULO: Record<string, string> = {
   pendente: "Na fila",
   enviando: "Enviando",
+  processando: "Publicando",
   agendado: "Agendado",
   publicado: "Publicado",
   erro: "Erro",
@@ -74,6 +77,7 @@ export default async function Home({ searchParams }: { searchParams: { ver?: str
         <Link className="btn" href="/novo">+ Novo vídeo</Link>
         <Link className="btn ghost" href="/lote">Vários de uma vez</Link>
         <Link className="btn ghost" href="/horarios">Meus horários</Link>
+        <Link className="btn ghost" href="/conta">Conta TikTok</Link>
       </Cabecalho>
 
       <div className="tabs">
@@ -97,7 +101,10 @@ export default async function Home({ searchParams }: { searchParams: { ver?: str
               <div key={a.id} className="card item">
                 <div style={{ flex: 1, minWidth: 0 }}>
                   <h3>{a.produto_nome}{a.preco ? ` · ${a.preco}` : ""}</h3>
-                  <p className="muted">{formatar(a.publicar_em)}</p>
+                  <p className="muted">
+                    {formatar(a.publicar_em)}
+                    {a.tiktok_conta ? ` · ${a.tiktok_conta}` : ""}
+                  </p>
                   <p className="caption">{a.legenda}</p>
                   {a.status === "erro" && a.erro && <p className="error" style={{ fontSize: 13 }}>{a.erro}</p>}
                   <div className="actions">
@@ -107,6 +114,16 @@ export default async function Home({ searchParams }: { searchParams: { ver?: str
                       </form>
                     )}
                     <Link className="btn small ghost" href={`/novo?de=${a.id}`}>Duplicar</Link>
+                    {a.tiktok_post_id && a.tiktok_conta?.startsWith("@") && (
+                      <a
+                        className="btn small ghost"
+                        href={`https://www.tiktok.com/${a.tiktok_conta}/video/${a.tiktok_post_id}`}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        Ver no TikTok
+                      </a>
+                    )}
                     {podeMexer && (
                       <form action={excluirAgendamento.bind(null, a.id)}>
                         <button className="btn small ghost">Excluir</button>

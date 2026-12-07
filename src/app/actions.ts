@@ -21,7 +21,8 @@ export async function excluirAgendamento(id: string) {
 
 export async function tentarNovamente(id: string) {
   const supabase = createClient();
-  await supabase.from("agendamentos").update({ status: "pendente", erro: null }).eq("id", id);
+  // volta para a fila; se o horário já passou, o robô publica na próxima rodada (em até 1 minuto)
+  await supabase.from("agendamentos").update({ status: "pendente", erro: null, tentativas: 0 }).eq("id", id);
   revalidatePath("/");
 }
 

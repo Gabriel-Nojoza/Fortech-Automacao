@@ -35,6 +35,8 @@ export type DadosAgendamento = {
   titulo: string;
   legenda: string;
   publicar_em: Date;
+  /** opções de publicação escolhidas pela loja (privacidade, interações, divulgação) */
+  publicacao: Record<string, unknown>;
 };
 
 /** Sobe o vídeo e cria o agendamento. Devolve a mensagem de erro, ou null se deu certo. */
@@ -54,6 +56,7 @@ export async function enviarAgendamento(supabase: Cliente, userId: string, video
     titulo: d.titulo || null,
     legenda: d.legenda,
     publicar_em: d.publicar_em.toISOString(),
+    ...d.publicacao,
   });
   if (error) {
     // não deixa vídeo órfão no armazenamento

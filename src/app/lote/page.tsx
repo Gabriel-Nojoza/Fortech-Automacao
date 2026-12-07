@@ -5,6 +5,13 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import SeletorHorario from "@/components/SeletorHorario";
 import Cabecalho from "@/components/Cabecalho";
+import PublicacaoTikTok, {
+  CONFIG_INICIAL,
+  DeclaracaoTikTok,
+  paraBanco,
+  useCriadorTikTok,
+  validarPublicacao,
+} from "@/components/PublicacaoTikTok";
 import {
   HORARIOS_PADRAO,
   avaliarHorario,
@@ -35,6 +42,7 @@ type Item = {
   gerando: boolean;
   estado: "novo" | "enviando" | "ok" | "erro";
   erro: string;
+  duracao: number | null; // segundos, lido do próprio vídeo
 };
 
 const esperar = (ms: number) => new Promise((r) => setTimeout(r, ms));
@@ -51,6 +59,8 @@ export default function LotePage() {
   const [erro, setErro] = useState("");
   const [aviso, setAviso] = useState("");
   const [arrastando, setArrastando] = useState(false);
+  const [publicacao, setPublicacao] = useState(CONFIG_INICIAL);
+  const criador = useCriadorTikTok(); // dados atuais da conta TikTok (exigência do TikTok)
 
   // guarda sempre a lista mais recente, para as rotinas que demoram (IA, envio) lerem o estado atual
   const itensRef = useRef(itens);
@@ -107,6 +117,7 @@ export default function LotePage() {
         gerando: false,
         estado: "novo" as const,
         erro: "",
+        duracao: null,
       })),
     ]);
   }
@@ -171,6 +182,8 @@ export default function LotePage() {
     setAviso("");
     const pendentes = itens.filter((i) => i.estado !== "ok");
     if (pendentes.length === 0) return setErro("Adicione pelo menos um vídeo.");
+    const motivoGeral = validarPublicacao(publicacao, criador);
+    if (motivoGeral) return setErro(motivoGeral);
 
     // confere tudo antes de enviar qualquer coisa
     let problemas = 0;
@@ -178,6 +191,8 @@ export default function LotePage() {
       let msg = "";
       if (!i.nome.trim()) msg = "Preencha o nome do produto.";
       else if (!i.legenda.trim()) msg = "Gere ou escreva a legenda.";
+      else if (i.duracao && criador.duracaoMaxima && i.duracao > criador.duracaoMaxima)
+        msg = `O vídeo tem ${Math.round(i.duracao)} s, mas sua conta aceita até ${criador.duracaoMaxima} s.`;
       else {
         const av = avaliarHorario(i.quando, ocupadosPara(i.id));
         if (!av.ok) msg = `${av.titulo}. ${av.detalhe}`;
@@ -208,6 +223,7 @@ export default function LotePage() {
         titulo: i.titulo,
         legenda: i.legenda,
         publicar_em: i.quando,
+        publicacao: paraBanco(publicacao, criador),
       });
       if (falha) falhas++;
       atualizar(i.id, falha ? { estado: "erro", erro: falha } : { estado: "ok" });
@@ -304,7 +320,18 @@ export default function LotePage() {
           return (
             <div key={i.id} className={`card lote-item ${i.estado === "erro" && i.erro ? "com-erro" : ""} ${i.estado === "ok" ? "feito" : ""}`}>
               <div className="lote-topo">
-                <video className="lote-video" src={i.preview} muted playsInline controls preload="metadata" />
+                <video
+                  className="lote-video"
+                  src={i.preview}
+                  muted
+                  playsInline
+                  controls
+                  preload="metadata"
+                  onLoadedMetadata={(e) => {
+                    const d = e.currentTarget.duration;
+                    if (d && d !== i.duracao) atualizar(i.id, { duracao: d });
+                  }}
+                />
                 <fieldset className="lote-campos" disabled={travado}>
                   <div className="lote-cabeca">
                     <div>
@@ -343,7 +370,6 @@ export default function LotePage() {
                     {i.gerando ? "Gerando..." : i.legenda ? "↻ Gerar outra" : "✨ Gerar"}
                   </button>
                 </div>
-                <input maxLength={90} value={i.titulo} onChange={(e) => atualizar(i.id, { titulo: e.target.value })} placeholder="Título (opcional, até 90 caracteres)" />
                 <textarea maxLength={2200} value={i.legenda} onChange={(e) => atualizar(i.id, { legenda: e.target.value })} style={{ minHeight: 90 }} />
               </fieldset>
 
@@ -368,13 +394,33 @@ export default function LotePage() {
           );
         })}
 
+        {itens.length > 0 && (
+          <div className="card stack">
+            <strong>4. Publicação no TikTok</strong>
+            <PublicacaoTikTok
+              criador={criador}
+              valor={publicacao}
+              onChange={setPublicacao}
+              nota="Estas escolhas valem para todos os vídeos desta lista."
+            />
+          </div>
+        )}
+
         {aviso && <p className="lote-aviso">{aviso}</p>}
         {erro && <p className="error" style={{ margin: 0 }}>{erro}</p>}
-        {itens.length > 0 && (
-          <button className="btn" onClick={agendarTodos} disabled={ocupado || pendentes === 0}>
-            {enviando ? "Enviando vídeos..." : `Agendar ${pendentes} vídeo${pendentes === 1 ? "" : "s"}`}
-          </button>
-        )}
+        {itens.length > 0 &&
+          (() => {
+            const motivo = validarPublicacao(publicacao, criador);
+            return (
+              <>
+                <DeclaracaoTikTok conteudoMarca={publicacao.divulgar && publicacao.conteudoMarca} />
+                {motivo && !erro && <p className="muted" style={{ margin: 0, fontSize: 13 }}>{motivo}</p>}
+                <button className="btn" onClick={agendarTodos} disabled={ocupado || pendentes === 0 || !!motivo} title={motivo ?? undefined}>
+                  {enviando ? "Enviando vídeos..." : `Agendar ${pendentes} vídeo${pendentes === 1 ? "" : "s"}`}
+                </button>
+              </>
+            );
+          })()}
       </div>
     </div>
   );

@@ -5,6 +5,13 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import SeletorHorario from "@/components/SeletorHorario";
 import Cabecalho from "@/components/Cabecalho";
+import PublicacaoTikTok, {
+  CONFIG_INICIAL,
+  DeclaracaoTikTok,
+  paraBanco,
+  useCriadorTikTok,
+  validarPublicacao,
+} from "@/components/PublicacaoTikTok";
 import { HORARIOS_PADRAO, avaliarHorario, proximaHoraCheia, proximosHorariosLivres } from "@/lib/horarios";
 import { MAX_MB, carregarHorariosFixos, carregarOcupados, enviarAgendamento, gerarLegendaIA } from "@/lib/agenda-dados";
 
@@ -23,6 +30,9 @@ export default function NovoPage() {
   const [duplicando, setDuplicando] = useState("");
   const [video, setVideo] = useState<File | null>(null);
   const [preview, setPreview] = useState("");
+  const [duracao, setDuracao] = useState<number | null>(null);
+  const [publicacao, setPublicacao] = useState(CONFIG_INICIAL);
+  const criador = useCriadorTikTok(); // dados atuais da conta TikTok (exigência do TikTok)
   const [gerando, setGerando] = useState(false);
   const [salvando, setSalvando] = useState(false);
   const [erro, setErro] = useState("");
@@ -87,6 +97,8 @@ export default function NovoPage() {
     if (!quando) return setErro("Escolha o horário.");
     const av = avaliarHorario(quando, ocupados);
     if (!av.ok) return setErro(`${av.titulo}. ${av.detalhe}`);
+    const motivo = validarPublicacao(publicacao, criador, duracao);
+    if (motivo) return setErro(motivo);
 
     setSalvando(true);
     const supabase = createClient();
@@ -106,6 +118,7 @@ export default function NovoPage() {
       titulo,
       legenda,
       publicar_em: quando,
+      publicacao: paraBanco(publicacao, criador),
     });
     if (falha) {
       setSalvando(false);
@@ -177,7 +190,15 @@ export default function NovoPage() {
               {video ? `${video.name} · ${(video.size / 1024 / 1024).toFixed(1)} MB` : `ou arraste para cá · vertical 9:16, MP4, até ${MAX_MB} MB`}
             </span>
           </label>
-          {preview && <video className="preview" src={preview} controls muted />}
+          {preview && (
+            <video
+              className="preview"
+              src={preview}
+              controls
+              muted
+              onLoadedMetadata={(e) => setDuracao(e.currentTarget.duration || null)}
+            />
+          )}
         </div>
 
         <div className="card stack">
@@ -186,10 +207,6 @@ export default function NovoPage() {
             <button type="button" className="btn small" onClick={gerarLegenda} disabled={gerando}>
               {gerando ? "Gerando..." : legenda ? "↻ Gerar outra" : "✨ Gerar com IA"}
             </button>
-          </div>
-          <div>
-            <label>Título (até 90 caracteres)</label>
-            <input maxLength={90} value={titulo} onChange={(e) => setTitulo(e.target.value)} />
           </div>
           <div>
             <label>Legenda + hashtags *</label>
@@ -207,8 +224,24 @@ export default function NovoPage() {
           )}
         </div>
 
+        <div className="card stack">
+          <strong>5. Publicação no TikTok</strong>
+          <PublicacaoTikTok criador={criador} valor={publicacao} onChange={setPublicacao} />
+        </div>
+
+        <DeclaracaoTikTok conteudoMarca={publicacao.divulgar && publicacao.conteudoMarca} />
         {erro && <p className="error" style={{ margin: 0 }}>{erro}</p>}
-        <button className="btn" disabled={salvando}>{salvando ? "Enviando vídeo..." : "Agendar"}</button>
+        {(() => {
+          const motivo = validarPublicacao(publicacao, criador, duracao);
+          return (
+            <>
+              {motivo && !erro && <p className="muted" style={{ margin: 0, fontSize: 13 }}>{motivo}</p>}
+              <button className="btn" disabled={salvando || !!motivo} title={motivo ?? undefined}>
+                {salvando ? "Enviando vídeo..." : "Agendar"}
+              </button>
+            </>
+          );
+        })()}
       </form>
     </div>
   );
