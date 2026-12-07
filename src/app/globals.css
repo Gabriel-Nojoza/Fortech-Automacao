@@ -217,8 +217,28 @@ input:focus, textarea:focus { outline: 2px solid var(--accent2); outline-offset:
 .agenda-dia.hoje { border-color: var(--accent); color: var(--accent); font-weight: 700; }
 .agenda-dia.on { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 700; }
 .agenda-dia:disabled { color: #4a4a52; cursor: default; }
+.agenda-dia { position: relative; }
+/* número pequeno no canto: quantos vídeos já tem nesse dia */
+.agenda-qtd {
+  position: absolute; top: 1px; right: 3px;
+  min-width: 14px; height: 14px; padding: 0 3px; border-radius: 7px;
+  background: #2f2f38; color: #d8d8de; font-size: 9px; font-weight: 700; line-height: 14px;
+}
+.agenda-dia.on .agenda-qtd { background: rgba(0, 0, 0, .35); color: #fff; }
+.agenda-dia.cheio { color: var(--err); text-decoration: line-through; }
+.agenda-dia.cheio .agenda-qtd { background: var(--err); color: #fff; }
 
 .agenda-rotulo { font-size: 12px; color: var(--muted); }
+.agenda-rotulo-linha { display: flex; align-items: center; justify-content: space-between; }
+.agenda-editar { font-size: 12px; color: var(--accent); text-decoration: none; }
+.agenda-editar:hover { text-decoration: underline; }
+.agenda-livre { border-color: rgba(254, 44, 85, .45); }
+/* horário fixo que já tem vídeo: pontinho no canto */
+.agenda-chip.ocupado { position: relative; }
+.agenda-chip.ocupado::after {
+  content: ""; position: absolute; top: 4px; right: 5px;
+  width: 6px; height: 6px; border-radius: 50%; background: var(--warn);
+}
 .agenda-sugestoes { display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 6px; }
 .agenda-manual { display: flex; align-items: center; gap: 8px; }
 .agenda-manual span { font-size: 16px; font-weight: 700; color: var(--muted); }
@@ -241,7 +261,79 @@ input:focus, textarea:focus { outline: 2px solid var(--accent2); outline-offset:
 .agenda-resumo-ic { font-size: 18px; }
 .agenda-resumo.erro { background: rgba(243, 18, 96, .1); border-color: var(--err); }
 .agenda-resumo.erro strong { color: var(--err); }
+.agenda-resumo.aviso { border-color: var(--warn); background: rgba(245, 165, 36, .08); }
+.agenda-alerta { color: var(--warn) !important; }
 
 @media (max-width: 640px) {
   .agenda { grid-template-columns: 1fr; }
+}
+
+/* ---------- Avisos ---------- */
+.aviso-card {
+  display: flex; flex-direction: column; gap: 4px;
+  border-color: rgba(254, 44, 85, .4); background: rgba(254, 44, 85, .06);
+  margin-bottom: 14px; font-size: 14px;
+}
+code { background: #111115; border: 1px solid var(--line); border-radius: 6px; padding: 1px 6px; font-size: 13px; }
+
+/* ---------- Meus horários ---------- */
+.horarios-lista { display: flex; flex-wrap: wrap; gap: 8px; }
+.horario-tag {
+  display: inline-flex; align-items: center; gap: 6px;
+  padding: 6px 6px 6px 12px; border-radius: 10px;
+  background: rgba(254, 44, 85, .12); border: 1px solid rgba(254, 44, 85, .45);
+  font-weight: 700; font-size: 15px;
+}
+.horario-tag button {
+  width: 22px; height: 22px; border-radius: 6px; border: 0; cursor: pointer;
+  background: transparent; color: var(--muted); font-size: 17px; line-height: 1;
+}
+.horario-tag button:hover { background: rgba(255, 255, 255, .1); color: #fff; }
+.horarios-previa { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; font-size: 14px; }
+
+/* ---------- Vários de uma vez (lote) ---------- */
+fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+fieldset:disabled { opacity: .75; }
+.lote-barra { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+.lote-item { display: flex; flex-direction: column; gap: 12px; }
+.lote-item.com-erro { border-color: var(--err); }
+.lote-item.feito { border-color: rgba(62, 207, 142, .5); }
+.lote-topo { display: flex; gap: 14px; align-items: flex-start; }
+.lote-video { width: 96px; aspect-ratio: 9 / 16; object-fit: cover; border-radius: 10px; background: #000; flex: 0 0 auto; }
+.lote-campos { flex: 1; display: flex; flex-direction: column; gap: 10px; }
+.lote-cabeca { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 14px; }
+.lote-cabeca .muted { font-size: 12px; word-break: break-all; }
+.lote-remover {
+  width: 30px; height: 30px; border-radius: 8px; border: 1px solid var(--line); flex: 0 0 auto;
+  background: transparent; color: var(--muted); font-size: 18px; line-height: 1; cursor: pointer;
+}
+.lote-remover:hover { color: #fff; border-color: var(--err); }
+.lote-legenda { display: flex; flex-direction: column; gap: 8px; }
+.lote-quando {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+  padding: 8px 12px; border-radius: 10px; background: #111115; border: 1px solid var(--line); font-size: 14px;
+}
+.lote-quando.erro { border-color: var(--err); }
+.lote-quando.erro .muted { color: var(--err); }
+.lote-aviso { margin: 0; color: var(--warn); font-size: 14px; }
+
+.lote-acoes { display: flex; gap: 8px; flex-wrap: wrap; }
+.lote-drop {
+  display: flex; flex-direction: column; align-items: center; gap: 4px; margin: 0;
+  padding: 22px 16px; border: 2px dashed #3a3a44; border-radius: 14px;
+  background: #111115; color: var(--text); text-align: center; cursor: pointer;
+  transition: border-color .15s, background .15s;
+}
+.lote-drop:hover, .lote-drop.arrastando { border-color: var(--accent); background: rgba(254, 44, 85, .06); }
+.lote-drop.travado { opacity: .5; cursor: not-allowed; }
+.lote-drop input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.lote-drop-ic { font-size: 28px; }
+.lote-drop strong { font-size: 15px; }
+.lote-drop .muted { font-size: 13px; }
+
+@media (max-width: 560px) {
+  .lote-topo { gap: 10px; }
+  .lote-video { width: 64px; border-radius: 8px; }
+  .lote-acoes { width: 100%; }
+  .lote-acoes .btn { flex: 1; }
 }

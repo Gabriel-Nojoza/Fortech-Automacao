@@ -28,7 +28,9 @@ Você tem duas saídas até a aprovação sair:
 
 ## 1. Supabase
 
-1. Crie um projeto e rode `supabase/schema.sql` no SQL Editor. Isso cria a tabela, as regras de acesso (RLS) e o bucket privado `videos`.
+1. Crie um projeto e rode no SQL Editor, nesta ordem:
+   - `supabase/schema.sql`: tabela, regras de acesso (RLS) e o bucket privado `videos`;
+   - `supabase/002_varios_por_dia.sql`: horários fixos da loja (tabela `preferencias`) e o limite de 15 vídeos por dia.
 2. **Authentication → Providers → Email:** desligue "Allow new users to sign up".
 3. **Authentication → Users → Add user:** crie o login do cliente (e-mail + senha).
 4. O limite de upload no plano Free é 50 MB por arquivo. Para aceitar vídeos maiores, aumente em Storage → Settings e mude `MAX_MB` em `src/app/novo/page.tsx`.
@@ -95,7 +97,12 @@ supabase/schema.sql               tabela agendamentos + RLS + bucket
 n8n/workflow-tiktok-postiz.json   fila → Postiz
 src/app/login                     login do cliente
 src/app/page.tsx                  lista (Próximos / Já publicados)
-src/app/novo                      novo vídeo + legenda IA + horário
+src/app/novo                      novo vídeo + legenda IA + horário (aceita ?de=<id> para duplicar)
+src/app/lote                      vários vídeos de uma vez (até 10), horários automáticos
+src/app/horarios                  horários fixos de postagem da loja
+src/components/SeletorHorario.tsx calendário + horários, contagem por dia, limite de 15
+src/lib/horarios.ts               regras de horário (próximo livre, limite diário)
+src/lib/agenda-dados.ts           leituras/gravações no Supabase e chamada da IA
 src/app/api/legenda               gera título, legenda e hashtags (Gemini)
 src/app/actions.ts                excluir / tentar de novo / sair
 ```

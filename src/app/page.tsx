@@ -72,6 +72,8 @@ export default async function Home({ searchParams }: { searchParams: { ver?: str
         </h1>
         <div className="row" style={{ flex: "0 0 auto" }}>
           <Link className="btn" href="/novo">+ Novo vídeo</Link>
+          <Link className="btn ghost" href="/lote">Vários de uma vez</Link>
+          <Link className="btn ghost" href="/horarios">Meus horários</Link>
           <form action={sair}>
             <button className="btn ghost">Sair</button>
           </form>
@@ -94,6 +96,7 @@ export default async function Home({ searchParams }: { searchParams: { ver?: str
           {lista.map((a) => {
             const st = statusVisivel(a);
             const podeMexer = a.status === "pendente" || a.status === "erro";
+            // "Duplicar" abre Novo vídeo com produto, preço e legenda já preenchidos
             return (
               <div key={a.id} className="card item">
                 <div style={{ flex: 1, minWidth: 0 }}>
@@ -101,18 +104,19 @@ export default async function Home({ searchParams }: { searchParams: { ver?: str
                   <p className="muted">{formatar(a.publicar_em)}</p>
                   <p className="caption">{a.legenda}</p>
                   {a.status === "erro" && a.erro && <p className="error" style={{ fontSize: 13 }}>{a.erro}</p>}
-                  {podeMexer && (
-                    <div className="actions">
-                      {a.status === "erro" && (
-                        <form action={tentarNovamente.bind(null, a.id)}>
-                          <button className="btn small">Tentar de novo</button>
-                        </form>
-                      )}
+                  <div className="actions">
+                    {a.status === "erro" && (
+                      <form action={tentarNovamente.bind(null, a.id)}>
+                        <button className="btn small">Tentar de novo</button>
+                      </form>
+                    )}
+                    <Link className="btn small ghost" href={`/novo?de=${a.id}`}>Duplicar</Link>
+                    {podeMexer && (
                       <form action={excluirAgendamento.bind(null, a.id)}>
                         <button className="btn small ghost">Excluir</button>
                       </form>
-                    </div>
-                  )}
+                    )}
+                  </div>
                 </div>
                 <span className={`badge b-${st}`}>{ROTULO[st]}</span>
               </div>

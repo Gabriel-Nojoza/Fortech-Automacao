@@ -3,15 +3,9 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
-import SeletorHorario, { MARGEM_MINUTOS } from "@/components/SeletorHorario";
-
-const MAX_MB = 50; // limite padrão de arquivo do Supabase (plano Free)
-
-function proximaHoraCheia() {
-  const d = new Date();
-  d.setHours(d.getHours() + 1, 0, 0, 0); // horário local do navegador
-  return d;
-}
+import SeletorHorario from "@/components/SeletorHorario";
+import { HORARIOS_PADRAO, avaliarHorario, proximaHoraCheia, proximosHorariosLivres } from "@/lib/horarios";
+import { MAX_MB, carregarHorariosFixos, carregarOcupados, enviarAgendamento, gerarLegendaIA } from "@/lib/agenda-dados";
 
 export default function NovoPage() {
   const [nome, setNome] = useState("");
@@ -23,13 +17,48 @@ export default function NovoPage() {
   const [legenda, setLegenda] = useState("");
   // começa vazio e é preenchido só no navegador, para a data do servidor não brigar com a do cliente
   const [quando, setQuando] = useState<Date | null>(null);
+  const [ocupados, setOcupados] = useState<Date[]>([]);
+  const [fixos, setFixos] = useState<string[]>(HORARIOS_PADRAO);
+  const [duplicando, setDuplicando] = useState("");
   const [video, setVideo] = useState<File | null>(null);
   const [preview, setPreview] = useState("");
   const [gerando, setGerando] = useState(false);
   const [salvando, setSalvando] = useState(false);
   const [erro, setErro] = useState("");
 
-  useEffect(() => setQuando(proximaHoraCheia()), []);
+  // Ao abrir: horários fixos, vídeos já agendados e (se veio de "Duplicar") os dados do vídeo original
+  useEffect(() => {
+    (async () => {
+      const supabase = createClient();
+      try {
+        const [h, oc] = await Promise.all([carregarHorariosFixos(supabase), carregarOcupados(supabase)]);
+        setFixos(h.horarios);
+        setOcupados(oc);
+
+        const deId = new URLSearchParams(window.location.search).get("de");
+        if (deId) {
+          const { data } = await supabase
+            .from("agendamentos")
+            .select("produto_nome, produto_descricao, preco, link_produto, titulo, legenda")
+            .eq("id", deId)
+            .maybeSingle();
+          if (data) {
+            setNome(data.produto_nome ?? "");
+            setDescricao(data.produto_descricao ?? "");
+            setPreco(data.preco ?? "");
+            setLink(data.link_produto ?? "");
+            setTitulo(data.titulo ?? "");
+            setLegenda(data.legenda ?? "");
+            setDuplicando(data.produto_nome ?? "vídeo");
+          }
+        }
+        setQuando(proximosHorariosLivres(h.horarios, oc, 1)[0] ?? proximaHoraCheia());
+      } catch {
+        setQuando(proximaHoraCheia());
+      }
+    })();
+  }, []);
+
   useEffect(() => {
     if (!video) return setPreview("");
     const url = URL.createObjectURL(video);
@@ -41,16 +70,11 @@ export default function NovoPage() {
     setErro("");
     if (!nome) return setErro("Preencha o nome do produto antes de gerar a legenda.");
     setGerando(true);
-    const r = await fetch("/api/legenda", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ nome, descricao, preco, link, tom }),
-    });
-    const j = await r.json();
+    const r = await gerarLegendaIA({ nome, descricao, preco, link, tom });
     setGerando(false);
-    if (!r.ok) return setErro(j.error ?? "Erro ao gerar legenda");
-    setTitulo(j.titulo);
-    setLegenda(j.legenda);
+    if ("erro" in r) return setErro(r.erro);
+    setTitulo(r.titulo);
+    setLegenda(r.legenda);
   }
 
   async function salvar(e: React.FormEvent) {
@@ -59,9 +83,9 @@ export default function NovoPage() {
     if (!video) return setErro("Escolha o vídeo.");
     if (video.size > MAX_MB * 1024 * 1024) return setErro(`O vídeo passa de ${MAX_MB} MB. Comprima antes de enviar.`);
     if (!legenda.trim()) return setErro("Gere ou escreva a legenda.");
-    const data = quando;
-    if (!data || data.getTime() < Date.now() + MARGEM_MINUTOS * 60 * 1000)
-      return setErro(`Escolha um horário pelo menos ${MARGEM_MINUTOS} minutos no futuro.`);
+    if (!quando) return setErro("Escolha o horário.");
+    const av = avaliarHorario(quando, ocupados);
+    if (!av.ok) return setErro(`${av.titulo}. ${av.detalhe}`);
 
     setSalvando(true);
     const supabase = createClient();
@@ -73,28 +97,18 @@ export default function NovoPage() {
       return;
     }
 
-    const ext = video.name.split(".").pop()?.toLowerCase() || "mp4";
-    const path = `${user.id}/${crypto.randomUUID()}.${ext}`;
-    const up = await supabase.storage.from("videos").upload(path, video, { contentType: video.type || "video/mp4" });
-    if (up.error) {
-      setSalvando(false);
-      return setErro(`Falha no upload: ${up.error.message}`);
-    }
-
-    const { error } = await supabase.from("agendamentos").insert({
+    const falha = await enviarAgendamento(supabase, user.id, video, {
       produto_nome: nome,
-      produto_descricao: descricao || null,
-      preco: preco || null,
-      link_produto: link || null,
-      video_path: path,
-      titulo: titulo || null,
+      produto_descricao: descricao,
+      preco,
+      link_produto: link,
+      titulo,
       legenda,
-      publicar_em: data.toISOString(),
+      publicar_em: quando,
     });
-    if (error) {
-      await supabase.storage.from("videos").remove([path]);
+    if (falha) {
       setSalvando(false);
-      return setErro(`Falha ao salvar: ${error.message}`);
+      return setErro(falha);
     }
     window.location.href = "/";
   }
@@ -103,8 +117,18 @@ export default function NovoPage() {
     <div className="container">
       <div className="topbar">
         <h1>Novo vídeo</h1>
-        <Link className="btn ghost" href="/">Voltar</Link>
+        <div className="row" style={{ flex: "0 0 auto" }}>
+          <Link className="btn ghost" href="/lote">Vários de uma vez</Link>
+          <Link className="btn ghost" href="/">Voltar</Link>
+        </div>
       </div>
+
+      {duplicando && (
+        <div className="card aviso-card">
+          <strong>Duplicando “{duplicando}”</strong>
+          <span className="muted">Produto, preço e legenda foram copiados. Escolha o vídeo novo e o horário.</span>
+        </div>
+      )}
 
       <form className="stack" onSubmit={salvar}>
         <div className="card stack">
@@ -162,7 +186,11 @@ export default function NovoPage() {
 
         <div className="card stack">
           <strong>4. Quando publicar</strong>
-          {quando ? <SeletorHorario value={quando} onChange={setQuando} /> : <div className="agenda-carregando" />}
+          {quando ? (
+            <SeletorHorario value={quando} onChange={setQuando} ocupados={ocupados} horarios={fixos} />
+          ) : (
+            <div className="agenda-carregando" />
+          )}
         </div>
 
         {erro && <p className="error" style={{ margin: 0 }}>{erro}</p>}
