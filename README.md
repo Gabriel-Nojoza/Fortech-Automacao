@@ -83,7 +83,7 @@ No nginx, faça o proxy de `agenda.dominiodocliente.com.br` para `127.0.0.1:3010
 
 Variáveis:
 - `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_ANON_KEY`
-- `OPENAI_API_KEY` / `OPENAI_MODEL` (padrão `gpt-4o-mini`)
+- `GEMINI_API_KEY` / `GEMINI_MODEL` (padrão `gemini-3.5-flash-lite`, que tem plano grátis no Google AI Studio)
 - `NEXT_PUBLIC_NOME_LOJA`: nome que aparece no painel
 
 ---
@@ -96,7 +96,7 @@ n8n/workflow-tiktok-postiz.json   fila → Postiz
 src/app/login                     login do cliente
 src/app/page.tsx                  lista (Próximos / Já publicados)
 src/app/novo                      novo vídeo + legenda IA + horário
-src/app/api/legenda               gera título, legenda e hashtags (OpenAI)
+src/app/api/legenda               gera título, legenda e hashtags (Gemini)
 src/app/actions.ts                excluir / tentar de novo / sair
 ```
 

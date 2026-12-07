@@ -29,20 +29,41 @@ Regras:
 
 Responda APENAS com JSON: {"titulo": "...", "legenda": "texto da legenda\\n\\n#hashtags"}`;
 
-  const r = await fetch("https://api.openai.com/v1/chat/completions", {
-    method: "POST",
-    headers: {
-      "Content-Type": "application/json",
-      Authorization: `Bearer ${process.env.OPENAI_API_KEY}`,
-    },
-    body: JSON.stringify({
-      model: process.env.OPENAI_MODEL || "gpt-4o-mini",
-      response_format: { type: "json_object" },
-      temperature: 0.8,
-      messages: [{ role: "user", content: prompt }],
-    }),
-  });
+  const chave = process.env.GEMINI_API_KEY;
+  if (!chave) {
+    return NextResponse.json(
+      { error: "IA não configurada (falta GEMINI_API_KEY). Escreva a legenda à mão." },
+      { status: 500 }
+    );
+  }
 
+  // Gemini (Google AI Studio). Flash-Lite: rápido, barato e com plano grátis.
+  const modelo = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
+  const r = await fetch(
+    `https://generativelanguage.googleapis.com/v1beta/models/${modelo}:generateContent`,
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-goog-api-key": chave, // a chave vai no cabeçalho, nunca na URL (URL aparece em logs)
+      },
+      body: JSON.stringify({
+        contents: [{ role: "user", parts: [{ text: prompt }] }],
+        generationConfig: {
+          temperature: 0.8,
+          responseMimeType: "application/json", // pede que a resposta venha só em JSON
+        },
+      }),
+    }
+  );
+
+  if (r.status === 429) {
+    // limite do plano grátis (por minuto ou por dia) estourou
+    return NextResponse.json(
+      { error: "Limite da IA atingido. Espere um pouco e tente de novo, ou escreva a legenda à mão." },
+      { status: 429 }
+    );
+  }
   if (!r.ok) {
     const txt = await r.text();
     return NextResponse.json({ error: `Falha na IA: ${txt.slice(0, 200)}` }, { status: 502 });
@@ -50,7 +71,11 @@ Responda APENAS com JSON: {"titulo": "...", "legenda": "texto da legenda\\n\\n#h
 
   const json = await r.json();
   try {
-    const out = JSON.parse(json.choices[0].message.content);
+    // o texto da resposta fica em candidates[0].content.parts[].text
+    const texto: string = (json.candidates?.[0]?.content?.parts ?? [])
+      .map((p: { text?: string }) => p.text ?? "")
+      .join("");
+    const out = JSON.parse(texto);
     return NextResponse.json({
       titulo: String(out.titulo ?? "").slice(0, 90),
       legenda: String(out.legenda ?? "").slice(0, 2200),
