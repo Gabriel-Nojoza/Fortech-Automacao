@@ -3,15 +3,14 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
+import SeletorHorario, { MARGEM_MINUTOS } from "@/components/SeletorHorario";
 
 const MAX_MB = 50; // limite padrão de arquivo do Supabase (plano Free)
 
 function proximaHoraCheia() {
   const d = new Date();
-  d.setHours(d.getHours() + 1, 0, 0, 0);
-  // formato aceito pelo input datetime-local (horário local do navegador)
-  const pad = (n: number) => String(n).padStart(2, "0");
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  d.setHours(d.getHours() + 1, 0, 0, 0); // horário local do navegador
+  return d;
 }
 
 export default function NovoPage() {
@@ -22,7 +21,8 @@ export default function NovoPage() {
   const [tom, setTom] = useState("");
   const [titulo, setTitulo] = useState("");
   const [legenda, setLegenda] = useState("");
-  const [quando, setQuando] = useState("");
+  // começa vazio e é preenchido só no navegador, para a data do servidor não brigar com a do cliente
+  const [quando, setQuando] = useState<Date | null>(null);
   const [video, setVideo] = useState<File | null>(null);
   const [preview, setPreview] = useState("");
   const [gerando, setGerando] = useState(false);
@@ -59,9 +59,9 @@ export default function NovoPage() {
     if (!video) return setErro("Escolha o vídeo.");
     if (video.size > MAX_MB * 1024 * 1024) return setErro(`O vídeo passa de ${MAX_MB} MB. Comprima antes de enviar.`);
     if (!legenda.trim()) return setErro("Gere ou escreva a legenda.");
-    const data = new Date(quando);
-    if (isNaN(data.getTime()) || data.getTime() < Date.now() + 5 * 60 * 1000)
-      return setErro("Escolha um horário pelo menos 5 minutos no futuro.");
+    const data = quando;
+    if (!data || data.getTime() < Date.now() + MARGEM_MINUTOS * 60 * 1000)
+      return setErro(`Escolha um horário pelo menos ${MARGEM_MINUTOS} minutos no futuro.`);
 
     setSalvando(true);
     const supabase = createClient();
@@ -162,7 +162,7 @@ export default function NovoPage() {
 
         <div className="card stack">
           <strong>4. Quando publicar</strong>
-          <input type="datetime-local" required value={quando} onChange={(e) => setQuando(e.target.value)} />
+          {quando ? <SeletorHorario value={quando} onChange={setQuando} /> : <div className="agenda-carregando" />}
         </div>
 
         {erro && <p className="error" style={{ margin: 0 }}>{erro}</p>}
