@@ -64,4 +64,115 @@ input:focus, textarea:focus { outline: 2px solid var(--accent2); outline-offset:
 .tabs { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
 .counter { font-size: 12px; color: var(--muted); text-align: right; margin-top: 4px; }
 .login { max-width: 380px; margin: 12vh auto 0; }
-video.preview { width: 160px; border-radius: 10px; background: #000; }
+
+/* ---------- Tela de login (capa Fortech) ---------- */
+.auth {
+  --fortech: #ff1a1a;
+  --fortech-escuro: #b0000c;
+  position: relative;
+  min-height: 100svh;
+  display: flex; justify-content: center;
+  background: #050505;
+  overflow-x: hidden;
+}
+/* capa desfocada atrás de tudo, para as laterais não ficarem vazias no computador */
+.auth-fundo { object-fit: cover; filter: blur(50px) brightness(.35); transform: scale(1.2); }
+
+/* a capa em pé (3:4), sempre inteira; o cartão fica por cima dela */
+.auth-poster {
+  position: relative;
+  width: min(100vw, calc(max(100svh, 640px) * 1086 / 1448));
+  aspect-ratio: 1086 / 1448;
+  box-shadow: 0 0 120px rgba(0, 0, 0, .8);
+}
+.auth-capa { object-fit: cover; }
+/* esfuma a parte de baixo, para o cartão poder passar da capa em telas pequenas */
+.auth-poster::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 22%;
+  background: linear-gradient(180deg, transparent, #050505);
+  pointer-events: none;
+}
+
+/* cartão de vidro com borda vermelha brilhando */
+.auth-card {
+  position: absolute; z-index: 1;
+  top: 56%; left: 50%; transform: translateX(-50%);
+  width: min(92%, 400px);
+  display: flex; flex-direction: column; gap: 14px;
+  padding: 18px 26px 22px;
+  border-radius: 22px;
+  background: linear-gradient(180deg, rgba(34, 5, 7, .86), rgba(8, 8, 10, .94));
+  border: 1px solid rgba(255, 40, 40, .55);
+  box-shadow:
+    0 0 0 1px rgba(255, 255, 255, .04) inset,
+    0 0 28px rgba(255, 26, 26, .35),
+    0 20px 60px rgba(0, 0, 0, .6);
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+.auth-icone { width: 108px; height: auto; margin: 0 auto -4px; display: block; }
+.auth-card h1 { margin: 0 0 4px; text-align: center; font-size: 22px; font-weight: 600; letter-spacing: .01em; }
+
+.auth-campo { position: relative; display: flex; align-items: center; }
+.auth-campo input {
+  height: 48px;
+  padding: 0 46px 0 48px;
+  background: rgba(10, 10, 12, .7);
+  border: 1px solid rgba(255, 255, 255, .14);
+  border-radius: 12px;
+  color: #fff;
+}
+.auth-campo input::placeholder { color: #8b8b93; }
+.auth-campo input:focus { outline: none; border-color: var(--fortech); box-shadow: 0 0 0 3px rgba(255, 26, 26, .18); }
+.auth-ic { position: absolute; left: 16px; color: #a9a9b1; pointer-events: none; }
+.auth-olho {
+  position: absolute; right: 8px;
+  display: grid; place-items: center; width: 34px; height: 34px;
+  background: none; border: 0; border-radius: 8px; color: #a9a9b1; cursor: pointer;
+}
+.auth-olho:hover { color: #fff; }
+
+.auth-btn {
+  height: 50px; margin-top: 4px;
+  display: flex; align-items: center; justify-content: center; gap: 10px;
+  border: 0; border-radius: 12px; cursor: pointer;
+  font: inherit; font-size: 17px; font-weight: 600; color: #fff;
+  background: linear-gradient(180deg, #ff2a2a 0%, #e00010 55%, #a8000b 100%);
+  box-shadow: 0 0 0 1px rgba(255, 120, 120, .35) inset, 0 8px 26px rgba(255, 20, 20, .45);
+  transition: transform .15s, box-shadow .15s, filter .15s;
+}
+.auth-btn:hover:not(:disabled) { transform: translateY(-1px); filter: brightness(1.08); box-shadow: 0 0 0 1px rgba(255, 140, 140, .45) inset, 0 10px 32px rgba(255, 20, 20, .6); }
+.auth-btn:disabled { opacity: .6; cursor: default; }
+
+.auth-linha { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 13px; }
+.auth-lembrar { display: flex; align-items: center; gap: 8px; margin: 0; color: #c9c9d0; font-size: 13px; cursor: pointer; }
+.auth-lembrar input {
+  appearance: none; -webkit-appearance: none;
+  width: 18px; height: 18px; padding: 0; margin: 0;
+  border: 1px solid rgba(255, 255, 255, .35); border-radius: 4px;
+  background: transparent; cursor: pointer; display: grid; place-items: center;
+}
+.auth-lembrar input:checked { background: var(--fortech); border-color: var(--fortech); }
+.auth-lembrar input:checked::after { content: ""; width: 5px; height: 9px; border: solid #fff; border-width: 0 2px 2px 0; transform: rotate(45deg) translate(-1px, -1px); }
+.auth-lembrar input:focus-visible { outline: 2px solid var(--fortech); outline-offset: 2px; }
+.auth-esqueci { color: var(--fortech); text-decoration: none; }
+.auth-esqueci:hover { text-decoration: underline; }
+
+.auth-msg { margin: 0; font-size: 13px; text-align: center; color: #d6d6dc; }
+.auth-msg-erro { color: #ff5a5a; }
+
+/* celular: o cartão pode descer além da capa; a página rola se precisar */
+/* (a capa tem 1,333 x a largura de altura; o cartão começa em 56% dela e mede ~400px) */
+@media (max-width: 600px) {
+  .auth-poster { margin-bottom: max(24px, calc(430px - 58.7vw)); }
+  .auth-card { padding: 16px 20px 20px; }
+}
+
+/* notebooks com tela baixa: cartão mais compacto para caber sem rolar */
+@media (min-width: 601px) and (max-height: 860px) {
+  .auth-card { top: 55.5%; gap: 10px; padding: 12px 24px 16px; }
+  .auth-icone { width: 78px; margin-bottom: -6px; }
+  .auth-card h1 { font-size: 19px; margin-bottom: 2px; }
+  .auth-campo input { height: 42px; }
+  .auth-btn { height: 44px; margin-top: 2px; font-size: 16px; }
+}
