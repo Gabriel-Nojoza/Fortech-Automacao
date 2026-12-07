@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import SeletorHorario from "@/components/SeletorHorario";
+import Cabecalho from "@/components/Cabecalho";
 import {
   HORARIOS_PADRAO,
   avaliarHorario,
@@ -225,9 +226,9 @@ export default function LotePage() {
 
   return (
     <div className="container">
-      <div className="topbar">
+      <Cabecalho direita={<Link className="btn ghost small" href="/">Voltar</Link>} />
+      <div className="pagina-titulo">
         <h1>Vários vídeos de uma vez</h1>
-        <Link className="btn ghost" href="/">Voltar</Link>
       </div>
 
       <div className="stack">

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import SeletorHorario from "@/components/SeletorHorario";
+import Cabecalho from "@/components/Cabecalho";
 import { HORARIOS_PADRAO, avaliarHorario, proximaHoraCheia, proximosHorariosLivres } from "@/lib/horarios";
 import { MAX_MB, carregarHorariosFixos, carregarOcupados, enviarAgendamento, gerarLegendaIA } from "@/lib/agenda-dados";
 
@@ -115,12 +116,10 @@ export default function NovoPage() {
 
   return (
     <div className="container">
-      <div className="topbar">
+      <Cabecalho direita={<Link className="btn ghost small" href="/">Voltar</Link>} />
+      <div className="pagina-titulo">
         <h1>Novo vídeo</h1>
-        <div className="row" style={{ flex: "0 0 auto" }}>
-          <Link className="btn ghost" href="/lote">Vários de uma vez</Link>
-          <Link className="btn ghost" href="/">Voltar</Link>
-        </div>
+        <Link className="btn small ghost" href="/lote">Vários de uma vez</Link>
       </div>
 
       {duplicando && (
@@ -161,8 +160,23 @@ export default function NovoPage() {
 
         <div className="card stack">
           <strong>2. Vídeo</strong>
-          <input type="file" accept="video/mp4,video/quicktime,video/webm" onChange={(e) => setVideo(e.target.files?.[0] ?? null)} />
-          <span className="muted" style={{ fontSize: 13 }}>Vertical 9:16, MP4, até {MAX_MB} MB.</span>
+          {/* área de escolher/arrastar o vídeo (o input de arquivo fica escondido dentro do label) */}
+          <label
+            className="lote-drop"
+            onDragOver={(e) => e.preventDefault()}
+            onDrop={(e) => {
+              e.preventDefault();
+              const f = e.dataTransfer.files?.[0];
+              if (f) setVideo(f);
+            }}
+          >
+            <input type="file" accept="video/mp4,video/quicktime,video/webm" onChange={(e) => setVideo(e.target.files?.[0] ?? null)} />
+            <span className="lote-drop-ic" aria-hidden>🎬</span>
+            <strong>{video ? "Trocar vídeo" : "Clique para escolher o vídeo"}</strong>
+            <span className="muted">
+              {video ? `${video.name} · ${(video.size / 1024 / 1024).toFixed(1)} MB` : `ou arraste para cá · vertical 9:16, MP4, até ${MAX_MB} MB`}
+            </span>
+          </label>
           {preview && <video className="preview" src={preview} controls muted />}
         </div>
 

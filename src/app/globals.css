@@ -5,7 +5,7 @@
   --line: #2a2a31;
   --text: #f2f2f5;
   --muted: #9a9aa5;
-  --accent: #fe2c55;
+  --accent: #e8192c; /* vermelho Fortech */
   --accent2: #25f4ee;
   --ok: #3ecf8e;
   --warn: #f5a524;
@@ -65,6 +65,8 @@ input:focus, textarea:focus { outline: 2px solid var(--accent2); outline-offset:
 .tabs { display: flex; gap: 8px; margin-bottom: 14px; flex-wrap: wrap; }
 .counter { font-size: 12px; color: var(--muted); text-align: right; margin-top: 4px; }
 .login { max-width: 380px; margin: 12vh auto 0; }
+/* prévia do vídeo escolhido (tela Novo vídeo) */
+video.preview { width: 160px; max-width: 45%; aspect-ratio: 9 / 16; object-fit: cover; border-radius: 10px; background: #000; align-self: flex-start; }
 
 /* ---------- Tela de login (capa Fortech) ---------- */
 .auth {
@@ -232,7 +234,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent2); outline-offset:
 .agenda-rotulo-linha { display: flex; align-items: center; justify-content: space-between; }
 .agenda-editar { font-size: 12px; color: var(--accent); text-decoration: none; }
 .agenda-editar:hover { text-decoration: underline; }
-.agenda-livre { border-color: rgba(254, 44, 85, .45); }
+.agenda-livre { border-color: rgba(232, 25, 44, .45); }
 /* horário fixo que já tem vídeo: pontinho no canto */
 .agenda-chip.ocupado { position: relative; }
 .agenda-chip.ocupado::after {
@@ -253,7 +255,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent2); outline-offset:
   margin-top: auto;
   display: flex; gap: 10px; align-items: center;
   padding: 9px 12px; border-radius: 10px;
-  background: rgba(254, 44, 85, .08); border: 1px solid rgba(254, 44, 85, .35);
+  background: rgba(232, 25, 44, .08); border: 1px solid rgba(232, 25, 44, .35);
 }
 .agenda-resumo div { display: flex; flex-direction: column; gap: 2px; }
 .agenda-resumo strong { font-size: 14px; }
@@ -271,7 +273,7 @@ input:focus, textarea:focus { outline: 2px solid var(--accent2); outline-offset:
 /* ---------- Avisos ---------- */
 .aviso-card {
   display: flex; flex-direction: column; gap: 4px;
-  border-color: rgba(254, 44, 85, .4); background: rgba(254, 44, 85, .06);
+  border-color: rgba(232, 25, 44, .4); background: rgba(232, 25, 44, .06);
   margin-bottom: 14px; font-size: 14px;
 }
 code { background: #111115; border: 1px solid var(--line); border-radius: 6px; padding: 1px 6px; font-size: 13px; }
@@ -281,7 +283,7 @@ code { background: #111115; border: 1px solid var(--line); border-radius: 6px; p
 .horario-tag {
   display: inline-flex; align-items: center; gap: 6px;
   padding: 6px 6px 6px 12px; border-radius: 10px;
-  background: rgba(254, 44, 85, .12); border: 1px solid rgba(254, 44, 85, .45);
+  background: rgba(232, 25, 44, .12); border: 1px solid rgba(232, 25, 44, .45);
   font-weight: 700; font-size: 15px;
 }
 .horario-tag button {
@@ -324,7 +326,7 @@ fieldset:disabled { opacity: .75; }
   background: #111115; color: var(--text); text-align: center; cursor: pointer;
   transition: border-color .15s, background .15s;
 }
-.lote-drop:hover, .lote-drop.arrastando { border-color: var(--accent); background: rgba(254, 44, 85, .06); }
+.lote-drop:hover, .lote-drop.arrastando { border-color: var(--accent); background: rgba(232, 25, 44, .06); }
 .lote-drop.travado { opacity: .5; cursor: not-allowed; }
 .lote-drop input { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
 .lote-drop-ic { font-size: 28px; }
@@ -336,4 +338,53 @@ fieldset:disabled { opacity: .75; }
   .lote-video { width: 64px; border-radius: 8px; }
   .lote-acoes { width: 100%; }
   .lote-acoes .btn { flex: 1; }
+}
+
+/* ---------- Cabeçalho com a logo (todas as telas) ---------- */
+.cab {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  grid-template-areas: "marca acoes direita";
+  align-items: center;
+  gap: 12px 16px;
+  margin-bottom: 22px;
+  padding-bottom: 16px;
+  border-bottom: 1px solid var(--line);
+}
+.cab-marca { grid-area: marca; display: flex; align-items: center; gap: 10px; text-decoration: none; min-width: 0; }
+.cab-f { width: auto; height: 40px; }
+.cab-textos { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.cab-fortech { width: auto; height: 17px; }
+.cab-sub { font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cab-acoes { grid-area: acoes; display: flex; justify-content: flex-end; flex-wrap: wrap; gap: 8px; }
+.cab-direita { grid-area: direita; display: flex; gap: 8px; }
+.cab-direita form { margin: 0; }
+
+/* título da página, abaixo do cabeçalho */
+.pagina-titulo { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 16px; }
+.pagina-titulo h1 { margin: 0; font-size: 22px; }
+
+/* ---------- Celular ---------- */
+@media (max-width: 720px) {
+  .cab {
+    grid-template-columns: 1fr auto;
+    grid-template-areas: "marca direita" "acoes acoes";
+    margin-bottom: 18px;
+    padding-bottom: 14px;
+  }
+  /* botões: o primeiro (principal) ocupa a linha toda, os outros dividem a de baixo */
+  .cab-acoes { display: grid; grid-template-columns: 1fr 1fr; }
+  .cab-acoes > :first-child { grid-column: 1 / -1; padding: 12px 16px; font-size: 16px; }
+  .cab-acoes > * { text-align: center; }
+  .cab-f { height: 34px; }
+  .cab-fortech { height: 14px; }
+}
+@media (max-width: 640px) {
+  .container { padding: 16px 12px 48px; }
+  .card { padding: 16px; border-radius: 12px; }
+  .pagina-titulo h1 { font-size: 20px; }
+  /* iPhone dá zoom sozinho em campo com letra menor que 16px */
+  input, textarea, select { font-size: 16px; }
+  .list .item { flex-direction: column-reverse; gap: 8px; }
+  .list .item .badge { align-self: flex-start; }
 }

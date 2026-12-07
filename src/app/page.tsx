@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
+import Cabecalho from "@/components/Cabecalho";
 import { excluirAgendamento, tentarNovamente, sair } from "./actions";
 
 export const dynamic = "force-dynamic";
@@ -63,22 +64,17 @@ export default async function Home({ searchParams }: { searchParams: { ver?: str
 
   return (
     <div className="container">
-      <div className="topbar">
-        <h1>
-          Agenda <span>TikTok</span>{" "}
-          <span className="muted" style={{ fontWeight: 400, color: "var(--muted)" }}>
-            · {process.env.NEXT_PUBLIC_NOME_LOJA ?? ""}
-          </span>
-        </h1>
-        <div className="row" style={{ flex: "0 0 auto" }}>
-          <Link className="btn" href="/novo">+ Novo vídeo</Link>
-          <Link className="btn ghost" href="/lote">Vários de uma vez</Link>
-          <Link className="btn ghost" href="/horarios">Meus horários</Link>
+      <Cabecalho
+        direita={
           <form action={sair}>
-            <button className="btn ghost">Sair</button>
+            <button className="btn ghost small">Sair</button>
           </form>
-        </div>
-      </div>
+        }
+      >
+        <Link className="btn" href="/novo">+ Novo vídeo</Link>
+        <Link className="btn ghost" href="/lote">Vários de uma vez</Link>
+        <Link className="btn ghost" href="/horarios">Meus horários</Link>
+      </Cabecalho>
 
       <div className="tabs">
         <Link className={`btn small ${verPassados ? "ghost" : ""}`} href="/">Próximos</Link>

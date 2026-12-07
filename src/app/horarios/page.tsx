@@ -12,6 +12,7 @@ import {
   proximosHorariosLivres,
 } from "@/lib/horarios";
 import { carregarHorariosFixos, carregarOcupados } from "@/lib/agenda-dados";
+import Cabecalho from "@/components/Cabecalho";
 
 // Horários fixos de postagem da loja. Cada vídeo novo vai sozinho para o próximo horário livre.
 
@@ -91,9 +92,9 @@ export default function HorariosPage() {
 
   return (
     <div className="container">
-      <div className="topbar">
+      <Cabecalho direita={<Link className="btn ghost small" href="/">Voltar</Link>} />
+      <div className="pagina-titulo">
         <h1>Meus horários</h1>
-        <Link className="btn ghost" href="/">Voltar</Link>
       </div>
 
       {!tabelaOk && (
