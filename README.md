@@ -39,6 +39,7 @@ A tela de postagem já segue as regras do TikTok:
    - `supabase/schema.sql`: tabela, RLS e o bucket privado `videos`;
    - `supabase/002_varios_por_dia.sql`: horários fixos e o limite de 15 vídeos por dia;
    - `supabase/003_tiktok_direto.sql`: tabela `contas_tiktok` (tokens, só o servidor acessa), as colunas de publicação e os status novos.
+   - `supabase/004_tiktokshop_afiliado.sql`: tabela `contas_tiktokshop` e as colunas `shop_*` (vídeo de afiliado com o produto).
 2. **Authentication → Providers → Email:** desligue "Allow new users to sign up".
 3. **Authentication → Users → Add user:** crie o login do cliente.
 4. **Project Settings → API:** copie a `service_role` para `SUPABASE_SERVICE_ROLE_KEY` (só no servidor!).
@@ -54,6 +55,18 @@ A tela de postagem já segue as regras do TikTok:
 5. Copie a Client key e o Client secret para o `.env.local`.
 
 Não é preciso verificar domínio: o painel envia o arquivo direto (FILE_UPLOAD), sem o TikTok baixar de uma URL.
+
+## 2b. TikTok Shop: vídeo de afiliado com o link do produto (opcional)
+
+Para o vídeo sair com a âncora laranja do produto ("Loja ·"), postado sozinho:
+
+1. Em partner.tiktokshop.com, crie um app em **Conteúdo com produtos à venda**, tipo Personalizado, mercado BR.
+2. Escopos: `creator.video.write`, `creator.showcase.read` e `creator.showcase.write`.
+3. Redirect URL: `https://SEU-DOMINIO/api/tiktokshop/callback`.
+4. Preencha `TIKTOKSHOP_APP_KEY` e `TIKTOKSHOP_APP_SECRET`. Com eles preenchidos, a tela **Conta TikTok** mostra "Conectar TikTok Shop".
+5. Em **Novo vídeo → 🛍 Com produto do TikTok Shop**, escolha o produto da vitrine (ou cole o link do produto). O robô envia o vídeo, espera a pré-análise do TikTok Shop e publica.
+
+A conta conectada precisa ser afiliada do TikTok Shop. Detalhes da API: `API-TIKTOKSHOP.md`, na pasta de notas.
 
 ## 3. Painel (Next.js)
 
@@ -116,6 +129,10 @@ src/app/api/legenda                 legenda + hashtags (Gemini)
 src/components/PublicacaoTikTok.tsx opções de publicação exigidas pelo TikTok
 src/lib/tiktok.ts                   cliente da API do TikTok (só servidor)
 src/lib/tiktok-contas.ts            tokens no banco + renovação automática
+src/lib/tiktokshop.ts               API do TikTok Shop (assinatura, vitrine, vídeo com produto)
+src/lib/tiktokshop-contas.ts        tokens do TikTok Shop + renovação
+src/app/api/tiktokshop/*            conectar, callback, conta, desconectar, vitrine
+src/components/ProdutoTikTokShop.tsx escolha do produto da vitrine
 src/lib/supabase/admin.ts           cliente service_role (só servidor)
 scripts/agendador.mjs               chama o robô a cada minuto (teste local)
 ```
