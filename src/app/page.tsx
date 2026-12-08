@@ -114,10 +114,15 @@ export default async function Home({ searchParams }: { searchParams: { ver?: str
                       </form>
                     )}
                     <Link className="btn small ghost" href={`/novo?de=${a.id}`}>Duplicar</Link>
-                    {a.tiktok_post_id && a.tiktok_conta?.startsWith("@") && (
+                    {a.status === "publicado" && a.tiktok_conta?.startsWith("@") && (
+                      // o TikTok só devolve o id de vídeos públicos; nos privados, abre o perfil
                       <a
                         className="btn small ghost"
-                        href={`https://www.tiktok.com/${a.tiktok_conta}/video/${a.tiktok_post_id}`}
+                        href={
+                          a.tiktok_post_id
+                            ? `https://www.tiktok.com/${a.tiktok_conta}/video/${a.tiktok_post_id}`
+                            : `https://www.tiktok.com/${a.tiktok_conta}`
+                        }
                         target="_blank"
                         rel="noreferrer"
                       >
