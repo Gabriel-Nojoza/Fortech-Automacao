@@ -57,12 +57,16 @@ Não é preciso verificar domínio: o painel envia o arquivo direto (FILE_UPLOAD
 
 ## 3. Painel (Next.js)
 
+Use Node 22 ou mais novo na VPS (o Supabase vai deixar de aceitar o Node 20).
+
 ```bash
-cp .env.example .env.local   # preencha
-npm install
+cp .env.example .env.local   # preencha (APP_URL e TIKTOK_REDIRECT_URI com o domínio real)
+npm ci
 npm run build
-pm2 start npm --name painel-tiktok -- start   # porta 3010
+pm2 start deploy/ecosystem.config.cjs && pm2 save   # porta 3010
 ```
+
+Modelos prontos: `deploy/nginx.conf.exemplo` (proxy + cabeçalhos certos), `deploy/crontab.exemplo` (robô) e `deploy/ecosystem.config.cjs` (pm2).
 
 Variáveis (veja `.env.example`):
 - `NEXT_PUBLIC_SUPABASE_URL` / `NEXT_PUBLIC_SUPABASE_ANON_KEY`

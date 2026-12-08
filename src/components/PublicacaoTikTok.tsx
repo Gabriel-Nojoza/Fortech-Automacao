@@ -184,6 +184,12 @@ export default function PublicacaoTikTok({ criador: c, valor: v, onChange, nota 
           </span>
         </label>
 
+        {!v.divulgar && (
+          <span className="tt-dica">
+            Vendendo um produto da sua loja? Ligue esta opção e marque <b>Sua marca</b>. Sem isso, o TikTok pode remover o vídeo.
+          </span>
+        )}
+
         {v.divulgar && (
           <div className="tt-checks tt-checks-col">
             <Marcar
@@ -248,6 +254,10 @@ export function DeclaracaoTikTok({ conteudoMarca }: { conteudoMarca: boolean }) 
           musica
         )}{" "}
         do TikTok.
+      </p>
+      <p className="muted">
+        Não divulgue produtos proibidos pelo TikTok (réplicas, emagrecedores, cigarro eletrônico, armas, entre outros).
+        Em conta comercial, use só músicas da Biblioteca de Música Comercial do TikTok ou áudio próprio.
       </p>
       <p className="muted">Depois de publicado, o vídeo pode levar alguns minutos para aparecer no seu perfil.</p>
     </div>
