@@ -22,7 +22,14 @@ export async function excluirAgendamento(id: string) {
 export async function tentarNovamente(id: string) {
   const supabase = createClient();
   // volta para a fila; se o horário já passou, o robô publica na próxima rodada (em até 1 minuto)
-  await supabase.from("agendamentos").update({ status: "pendente", erro: null, tentativas: 0 }).eq("id", id);
+  const base = { status: "pendente", erro: null, tentativas: 0 };
+  // vídeo com produto do TikTok Shop recomeça do zero (envio, pré-análise e postagem)
+  const { error } = await supabase
+    .from("agendamentos")
+    .update({ ...base, shop_arquivo_id: null, shop_precheck_id: null, shop_video_id: null })
+    .eq("id", id);
+  // banco sem o SQL 004 (colunas do TikTok Shop ainda não existem)
+  if (error) await supabase.from("agendamentos").update(base).eq("id", id);
   revalidatePath("/");
 }
 

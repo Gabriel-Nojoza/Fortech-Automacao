@@ -438,3 +438,22 @@ fieldset:disabled { opacity: .75; }
 .legal li { margin-bottom: 6px; }
 .legal a { color: var(--accent); }
 .legal hr { border: 0; border-top: 1px solid var(--line); margin: 28px 0 12px; }
+
+/* ---------- TikTok Shop (afiliado) ---------- */
+.modo-escolha { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.modo-escolha button { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--line); background: #111115; color: var(--text); text-align: left; cursor: pointer; font: inherit; }
+.modo-escolha button span { color: var(--muted); font-size: 13px; }
+.modo-escolha button.ativo { border-color: #fe2c55; background: rgba(254, 44, 85, .08); box-shadow: 0 0 0 1px #fe2c55 inset; }
+@media (max-width: 560px) { .modo-escolha { grid-template-columns: 1fr; } }
+.shop-grade { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 10px; }
+.shop-produto { display: flex; flex-direction: column; gap: 6px; padding: 8px; border-radius: 12px; border: 1px solid var(--line); background: #111115; color: var(--text); text-align: left; cursor: pointer; font: inherit; }
+.shop-produto:hover:not(:disabled) { border-color: #fe2c55; }
+.shop-produto:disabled { opacity: .45; cursor: not-allowed; }
+.shop-produto img, .shop-produto .shop-sem-foto { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 8px; background: #222229; }
+.shop-titulo { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; font-size: 13px; line-height: 1.3; }
+.shop-info { display: flex; justify-content: space-between; align-items: center; gap: 6px; font-size: 13px; }
+.shop-comissao { color: var(--ok); font-size: 12px; }
+.shop-escolhido { display: flex; align-items: center; gap: 12px; padding: 10px; border-radius: 12px; border: 1px solid #fe2c55; background: rgba(254, 44, 85, .06); }
+.shop-escolhido img, .shop-escolhido .shop-sem-foto { width: 64px; height: 64px; flex: 0 0 64px; object-fit: cover; border-radius: 8px; background: #222229; }
+.shop-escolhido > div { display: flex; flex-direction: column; gap: 4px; }
+.shop-selo { display: inline-block; margin-left: 8px; padding: 1px 8px; border-radius: 999px; font-size: 12px; color: #fff; background: #fe2c55; }

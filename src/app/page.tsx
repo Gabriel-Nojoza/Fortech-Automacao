@@ -15,6 +15,7 @@ type Agendamento = {
   erro: string | null;
   tiktok_conta: string | null;
   tiktok_post_id: string | null;
+  shop_produto_id?: string | null;
 };
 
 const ROTULO: Record<string, string> = {
@@ -104,6 +105,7 @@ export default async function Home({ searchParams }: { searchParams: { ver?: str
                   <p className="muted">
                     {formatar(a.publicar_em)}
                     {a.tiktok_conta ? ` · ${a.tiktok_conta}` : ""}
+                    {a.shop_produto_id && <span className="shop-selo">🛍 TikTok Shop</span>}
                   </p>
                   <p className="caption">{a.legenda}</p>
                   {a.status === "erro" && a.erro && <p className="error" style={{ fontSize: 13 }}>{a.erro}</p>}

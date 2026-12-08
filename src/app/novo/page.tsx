@@ -12,6 +12,7 @@ import PublicacaoTikTok, {
   useCriadorTikTok,
   validarPublicacao,
 } from "@/components/PublicacaoTikTok";
+import ProdutoTikTokShop, { ANCORA_MAX, ancoraPadrao, useContaShop, type ProdutoShop } from "@/components/ProdutoTikTokShop";
 import { HORARIOS_PADRAO, avaliarHorario, proximaHoraCheia, proximosHorariosLivres } from "@/lib/horarios";
 import { MAX_MB, carregarHorariosFixos, carregarOcupados, enviarAgendamento, gerarLegendaIA } from "@/lib/agenda-dados";
 
@@ -33,6 +34,11 @@ export default function NovoPage() {
   const [duracao, setDuracao] = useState<number | null>(null);
   const [publicacao, setPublicacao] = useState(CONFIG_INICIAL);
   const criador = useCriadorTikTok(); // dados atuais da conta TikTok (exigência do TikTok)
+  // "shop" = vídeo de afiliado com o link do produto do TikTok Shop (posta pela API do TikTok Shop)
+  const [modo, setModo] = useState<"normal" | "shop">("normal");
+  const contaShop = useContaShop();
+  const [produtoShop, setProdutoShop] = useState<ProdutoShop | null>(null);
+  const [ancora, setAncora] = useState("");
   const [gerando, setGerando] = useState(false);
   const [salvando, setSalvando] = useState(false);
   const [erro, setErro] = useState("");
@@ -50,7 +56,7 @@ export default function NovoPage() {
         if (deId) {
           const { data } = await supabase
             .from("agendamentos")
-            .select("produto_nome, produto_descricao, preco, link_produto, titulo, legenda")
+            .select("*")
             .eq("id", deId)
             .maybeSingle();
           if (data) {
@@ -61,6 +67,20 @@ export default function NovoPage() {
             setTitulo(data.titulo ?? "");
             setLegenda(data.legenda ?? "");
             setDuplicando(data.produto_nome ?? "vídeo");
+            if (data.shop_produto_id) {
+              setModo("shop");
+              setAncora(data.shop_ancora ?? "");
+              setProdutoShop({
+                id: data.shop_produto_id,
+                titulo: data.produto_nome ?? "",
+                imagem: data.shop_produto_imagem ?? null,
+                preco: data.preco ?? null,
+                comissao: null,
+                loja: null,
+                link: data.link_produto ?? null,
+                disponivel: true,
+              });
+            }
           }
         }
         setQuando(proximosHorariosLivres(h.horarios, oc, 1)[0] ?? proximaHoraCheia());
@@ -76,6 +96,25 @@ export default function NovoPage() {
     setPreview(url);
     return () => URL.revokeObjectURL(url);
   }, [video]);
+
+  function escolherProduto(p: ProdutoShop | null) {
+    setProdutoShop(p);
+    if (!p) return;
+    setNome(p.titulo);
+    if (p.preco) setPreco(p.preco);
+    if (p.link) setLink(p.link);
+    setAncora(ancoraPadrao(p.titulo));
+  }
+
+  /** O que falta para agendar no modo TikTok Shop (ou null se está tudo certo). */
+  function motivoShop(): string | null {
+    if (contaShop.carregando) return "Carregando sua conta do TikTok Shop...";
+    if (!contaShop.conectado) return "Conecte sua conta do TikTok Shop em Conta TikTok.";
+    if (!produtoShop) return "Escolha o produto do TikTok Shop.";
+    if (!ancora.trim()) return "Escreva o texto do link do produto.";
+    return null;
+  }
+  const motivoAtual = () => (modo === "shop" ? motivoShop() : validarPublicacao(publicacao, criador, duracao));
 
   async function gerarLegenda() {
     setErro("");
@@ -97,7 +136,7 @@ export default function NovoPage() {
     if (!quando) return setErro("Escolha o horário.");
     const av = avaliarHorario(quando, ocupados);
     if (!av.ok) return setErro(`${av.titulo}. ${av.detalhe}`);
-    const motivo = validarPublicacao(publicacao, criador, duracao);
+    const motivo = motivoAtual();
     if (motivo) return setErro(motivo);
 
     setSalvando(true);
@@ -118,7 +157,15 @@ export default function NovoPage() {
       titulo,
       legenda,
       publicar_em: quando,
-      publicacao: paraBanco(publicacao, criador),
+      publicacao:
+        modo === "shop" && produtoShop
+          ? {
+              shop_produto_id: produtoShop.id,
+              shop_ancora: ancora.trim().slice(0, ANCORA_MAX),
+              shop_produto_imagem: produtoShop.imagem,
+              tiktok_conta: contaShop.nome ?? "TikTok Shop",
+            }
+          : paraBanco(publicacao, criador),
     });
     if (falha) {
       setSalvando(false);
@@ -144,6 +191,34 @@ export default function NovoPage() {
 
       <form className="stack" onSubmit={salvar}>
         <div className="card stack">
+          <strong>Tipo de vídeo</strong>
+          <div className="modo-escolha">
+            <button type="button" className={modo === "normal" ? "ativo" : ""} onClick={() => setModo("normal")}>
+              <b>Vídeo da loja</b>
+              <span>Posta na sua conta TikTok (link na bio)</span>
+            </button>
+            <button type="button" className={modo === "shop" ? "ativo" : ""} onClick={() => setModo("shop")}>
+              <b>🛍 Com produto do TikTok Shop</b>
+              <span>Afiliado: o vídeo sai com o link laranja do produto</span>
+            </button>
+          </div>
+        </div>
+
+        {modo === "shop" && (
+          <div className="card stack">
+            <strong>Produto do TikTok Shop</strong>
+            <ProdutoTikTokShop conta={contaShop} escolhido={produtoShop} onEscolher={escolherProduto} />
+            {produtoShop && (
+              <div>
+                <label>Texto do link do produto (aparece no vídeo) *</label>
+                <input value={ancora} maxLength={ANCORA_MAX} onChange={(e) => setAncora(e.target.value)} />
+                <div className="counter">{ancora.length}/{ANCORA_MAX}</div>
+              </div>
+            )}
+          </div>
+        )}
+
+        <div className="card stack">
           <strong>1. Produto</strong>
           <div className="row">
             <div>
@@ -161,7 +236,7 @@ export default function NovoPage() {
           </div>
           <div className="row">
             <div>
-              <label>Onde comprar (link ou “link na bio”)</label>
+              <label>{modo === "shop" ? "Link do produto (preenchido sozinho)" : "Onde comprar (link ou “link na bio”)"}</label>
               <input value={link} onChange={(e) => setLink(e.target.value)} />
             </div>
             <div>
@@ -224,15 +299,26 @@ export default function NovoPage() {
           )}
         </div>
 
-        <div className="card stack">
-          <strong>5. Publicação no TikTok</strong>
-          <PublicacaoTikTok criador={criador} valor={publicacao} onChange={setPublicacao} />
-        </div>
+        {modo === "shop" ? (
+          <div className="card stack">
+            <strong>5. Publicação pelo TikTok Shop</strong>
+            <p className="muted" style={{ margin: 0 }}>
+              {contaShop.nome ? <>Conta: <b>{contaShop.nome}</b>. </> : null}
+              No horário marcado, o painel envia o vídeo ao TikTok Shop, espera a análise automática deles e publica
+              com o link do produto. Se o TikTok Shop barrar o vídeo, o motivo aparece na lista.
+            </p>
+          </div>
+        ) : (
+          <div className="card stack">
+            <strong>5. Publicação no TikTok</strong>
+            <PublicacaoTikTok criador={criador} valor={publicacao} onChange={setPublicacao} />
+          </div>
+        )}
 
-        <DeclaracaoTikTok conteudoMarca={publicacao.divulgar && publicacao.conteudoMarca} />
+        <DeclaracaoTikTok conteudoMarca={modo === "normal" && publicacao.divulgar && publicacao.conteudoMarca} />
         {erro && <p className="error" style={{ margin: 0 }}>{erro}</p>}
         {(() => {
-          const motivo = validarPublicacao(publicacao, criador, duracao);
+          const motivo = motivoAtual();
           return (
             <>
               {motivo && !erro && <p className="muted" style={{ margin: 0, fontSize: 13 }}>{motivo}</p>}
