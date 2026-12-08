@@ -21,7 +21,7 @@ import {
 
 const DIAS_SEMANA = ["D", "S", "T", "Q", "Q", "S", "S"];
 const HORAS = Array.from({ length: 24 }, (_, i) => i);
-const MINUTOS = Array.from({ length: 12 }, (_, i) => i * 5); // 00, 05, 10 ... 55
+const MINUTOS = Array.from({ length: 60 }, (_, i) => i); // 00, 01, 02 ... 59
 
 type Props = {
   value: Date;
@@ -187,8 +187,7 @@ export default function SeletorHorario({ value, onChange, ocupados = [], horario
           </select>
           <span>:</span>
           <select aria-label="Minuto" value={minuto} onChange={(e) => definir(value, hora, Number(e.target.value))}>
-            {/* garante que o minuto atual apareça mesmo se não for múltiplo de 5 */}
-            {(MINUTOS.includes(minuto) ? MINUTOS : [...MINUTOS, minuto].sort((a, b) => a - b)).map((m) => (
+            {MINUTOS.map((m) => (
               <option key={m} value={m}>{pad(m)}</option>
             ))}
           </select>

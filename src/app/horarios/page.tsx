@@ -22,7 +22,7 @@ const MODELOS = [
   { nome: "5 por dia", horarios: ["09:00", "12:00", "15:00", "18:00", "21:00"] },
 ];
 const HORAS = Array.from({ length: 24 }, (_, i) => i);
-const MINUTOS = Array.from({ length: 12 }, (_, i) => i * 5);
+const MINUTOS = Array.from({ length: 60 }, (_, i) => i); // 00 a 59
 
 export default function HorariosPage() {
   const [horarios, setHorarios] = useState<string[]>(HORARIOS_PADRAO);
