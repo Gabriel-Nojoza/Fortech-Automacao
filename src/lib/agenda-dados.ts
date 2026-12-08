@@ -53,6 +53,7 @@ export async function enviarAgendamento(supabase: Cliente, userId: string, video
     produto_descricao: d.produto_descricao || null,
     preco: d.preco || null,
     link_produto: d.link_produto || null,
+    video_path: path,
     titulo: d.titulo || null,
     legenda: d.legenda,
     publicar_em: d.publicar_em.toISOString(),
