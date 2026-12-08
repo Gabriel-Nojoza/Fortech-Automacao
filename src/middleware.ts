@@ -6,6 +6,8 @@ export async function middleware(request: NextRequest) {
   if (request.nextUrl.pathname.startsWith("/api/cron/")) return NextResponse.next();
   // Páginas públicas exigidas pelo TikTok (abrem sem login).
   if (["/termos", "/privacidade"].includes(request.nextUrl.pathname)) return NextResponse.next();
+  // Arquivo de verificação de domínio do TikTok (fica em public/tiktok....txt).
+  if (/^\/tiktok[\w-]*\.txt$/.test(request.nextUrl.pathname)) return NextResponse.next();
 
   let response = NextResponse.next({ request });
 
