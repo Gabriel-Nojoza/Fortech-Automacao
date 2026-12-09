@@ -9,3 +9,6 @@ node_modules/
 # Skills do TTS Open Toolkit (oficial do TikTok Shop): reinstale com o toolkit, não versionar
 .claude/skills/tts-*/
 .claude/settings.local.json
+
+# Fluxo antigo (n8n + Postiz), obsoleto: fica só no computador
+n8n/
