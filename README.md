@@ -11,7 +11,7 @@ Navegador ──► Painel (Next.js) ──► Supabase (agendamentos + bucket "
 
 **Status no painel:** Na fila → Enviando → Publicando → Publicado (ou Erro, com botão "Tentar de novo").
 
-> O fluxo antigo (n8n + Postiz) ficou obsoleto. Veja `n8n/LEIA-ME.md`.
+> O fluxo antigo (n8n + Postiz) ficou obsoleto e não faz mais parte do projeto.
 
 ---
 
