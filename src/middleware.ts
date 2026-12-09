@@ -4,8 +4,10 @@ import { NextResponse, type NextRequest } from "next/server";
 export async function middleware(request: NextRequest) {
   // O robô de publicação não tem login: a própria rota confere o segredo CRON_SECRET.
   if (request.nextUrl.pathname.startsWith("/api/cron/")) return NextResponse.next();
-  // Páginas públicas exigidas pelo TikTok (abrem sem login).
-  if (["/termos", "/privacidade"].includes(request.nextUrl.pathname)) return NextResponse.next();
+  // Páginas públicas exigidas pelo TikTok (abrem sem login): apresentação, termos e privacidade (PT e EN).
+  if (["/bem-vindo", "/termos", "/privacidade", "/en/terms", "/en/privacy"].includes(request.nextUrl.pathname)) {
+    return NextResponse.next();
+  }
   // Arquivo de verificação de domínio do TikTok (fica em public/tiktok....txt).
   if (/^\/tiktok[\w-]*\.txt$/.test(request.nextUrl.pathname)) return NextResponse.next();
 
@@ -33,6 +35,12 @@ export async function middleware(request: NextRequest) {
   } = await supabase.auth.getUser();
 
   const isLogin = request.nextUrl.pathname.startsWith("/login");
+  // Sem login, o endereço principal mostra a página de apresentação (o endereço continua "/").
+  if (!user && request.nextUrl.pathname === "/") {
+    const url = request.nextUrl.clone();
+    url.pathname = "/bem-vindo";
+    return NextResponse.rewrite(url);
+  }
   if (!user && !isLogin) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";

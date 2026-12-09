@@ -463,3 +463,14 @@ fieldset:disabled { opacity: .75; }
 .atalho { padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line); background: #111115; color: var(--text); font: inherit; font-size: 13px; cursor: pointer; }
 .atalho:hover { border-color: #fe2c55; }
 .atalho.ativo { border-color: #fe2c55; background: rgba(254, 44, 85, .12); }
+
+/* ---------- página inicial pública (/bem-vindo) ---------- */
+.bv-hero { display: flex; flex-direction: column; gap: 14px; padding: 28px 0 8px; }
+.bv-hero h1 { margin: 0; font-size: clamp(26px, 4.5vw, 40px); line-height: 1.15; }
+.bv-hero p { margin: 0; font-size: 17px; max-width: 760px; }
+.bv-passos { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; margin: 18px 0; }
+.bv-passo { display: flex; flex-direction: column; gap: 6px; }
+.bv-num { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; border-radius: 50%; background: var(--accent); color: #fff; font-weight: 700; }
+section.card { margin-bottom: 12px; }
+.bv-rodape { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; padding: 18px 0 30px; font-size: 13px; }
+.bv-rodape a { color: var(--muted); }

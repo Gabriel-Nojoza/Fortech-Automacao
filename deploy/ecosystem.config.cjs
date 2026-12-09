@@ -5,7 +5,7 @@ module.exports = {
     {
       name: "painel-tiktok",
       script: "node_modules/next/dist/bin/next",
-      args: "start -p 3010",
+      args: "start -p 3050",
       cwd: __dirname + "/..",
       env: { NODE_ENV: "production" },
       max_memory_restart: "600M",
