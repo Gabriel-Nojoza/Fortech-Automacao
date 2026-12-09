@@ -457,3 +457,9 @@ fieldset:disabled { opacity: .75; }
 .shop-escolhido img, .shop-escolhido .shop-sem-foto { width: 64px; height: 64px; flex: 0 0 64px; object-fit: cover; border-radius: 8px; background: #222229; }
 .shop-escolhido > div { display: flex; flex-direction: column; gap: 4px; }
 .shop-selo { display: inline-block; margin-left: 8px; padding: 1px 8px; border-radius: 999px; font-size: 12px; color: #fff; background: #fe2c55; }
+
+/* atalhos do campo Onde comprar */
+.atalhos { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.atalho { padding: 4px 10px; border-radius: 999px; border: 1px solid var(--line); background: #111115; color: var(--text); font: inherit; font-size: 13px; cursor: pointer; }
+.atalho:hover { border-color: #fe2c55; }
+.atalho.ativo { border-color: #fe2c55; background: rgba(254, 44, 85, .12); }

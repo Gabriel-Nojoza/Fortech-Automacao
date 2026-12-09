@@ -5,6 +5,7 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import SeletorHorario from "@/components/SeletorHorario";
 import Cabecalho from "@/components/Cabecalho";
+import OndeComprar from "@/components/OndeComprar";
 import PublicacaoTikTok, {
   CONFIG_INICIAL,
   DeclaracaoTikTok,
@@ -289,10 +290,7 @@ export default function LotePage() {
         <div className="card stack">
           <strong>2. Vale para todos os vídeos</strong>
           <div className="row">
-            <div>
-              <label>Onde comprar (link ou “link na bio”)</label>
-              <input value={link} onChange={(e) => setLink(e.target.value)} />
-            </div>
+            <OndeComprar valor={link} onChange={setLink} />
             <div>
               <label>Tom da legenda</label>
               <input value={tom} onChange={(e) => setTom(e.target.value)} placeholder="Ex.: divertido, elegante, urgente" />

@@ -5,6 +5,7 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import SeletorHorario from "@/components/SeletorHorario";
 import Cabecalho from "@/components/Cabecalho";
+import OndeComprar from "@/components/OndeComprar";
 import PublicacaoTikTok, {
   CONFIG_INICIAL,
   DeclaracaoTikTok,
@@ -235,10 +236,14 @@ export default function NovoPage() {
             <textarea value={descricao} onChange={(e) => setDescricao(e.target.value)} placeholder="Tecido, tamanhos, cores, promoção, frete..." />
           </div>
           <div className="row">
-            <div>
-              <label>{modo === "shop" ? "Link do produto (preenchido sozinho)" : "Onde comprar (link ou “link na bio”)"}</label>
-              <input value={link} onChange={(e) => setLink(e.target.value)} />
-            </div>
+            {modo === "shop" ? (
+              <div>
+                <label>Link do produto (preenchido sozinho)</label>
+                <input value={link} onChange={(e) => setLink(e.target.value)} />
+              </div>
+            ) : (
+              <OndeComprar valor={link} onChange={setLink} />
+            )}
             <div>
               <label>Tom da legenda</label>
               <input value={tom} onChange={(e) => setTom(e.target.value)} placeholder="Ex.: divertido, elegante, urgente" />

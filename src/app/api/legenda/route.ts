@@ -11,17 +11,24 @@ export async function POST(req: Request) {
   const { nome, descricao, preco, link, tom } = await req.json();
   if (!nome) return NextResponse.json({ error: "Informe o nome do produto" }, { status: 400 });
 
+  // Produto na vitrine do TikTok Shop (afiliado): a chamada leva para a sacolinha do perfil.
+  // Links de fora (Shopee etc.) não são clicáveis na legenda do TikTok, então não vão no texto.
+  const vitrine = /vitrine|tiktok\s*shop|sacolinha/i.test(String(link || ""));
+  const chamada = vitrine
+    ? `- Termine chamando para a vitrine do perfil, ex.: "🛒 Tá na minha vitrine: toca no meu perfil e abre a sacolinha". NÃO escreva links nem "link na bio".`
+    : `- Termine com uma chamada para ação (ex.: "link na bio", "chama no direct"). Não escreva endereços de site.`;
+
   const prompt = `Você escreve legendas de TikTok que vendem, em português do Brasil.
 Produto: ${nome}
 Descrição: ${descricao || "-"}
 Preço: ${preco || "-"}
-Link/onde comprar: ${link || "-"}
+Onde comprar: ${vitrine ? "vitrine do TikTok Shop no perfil" : link || "-"}
 Tom desejado: ${tom || "animado e direto"}
 
 Regras:
 - Gancho forte na primeira linha (é o que aparece antes do "mais").
 - 2 a 4 linhas curtas, com 1 a 3 emojis no total.
-- Termine com uma chamada para ação (ex.: "link na bio", "chama no direct").
+${chamada}
 - Se houver preço, cite.
 - Depois, uma linha com 4 a 6 hashtags relevantes (misture amplas e de nicho; inclua #tiktokmefezcomprar se fizer sentido).
 - Nada de promessas falsas ou exageradas.
